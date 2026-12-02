@@ -18,3 +18,10 @@ A mobile app can sign a user out while leaving sensitive values in local storage
 
 [Download insta_graamam_release.apk from Google Drive](https://drive.google.com/file/d/1axp6nnJQlxwJz9EQOZhtgBL-6nh7hNrs/view?usp=drive_link). The shared file name has no version number. Its build version has not been verified. Use an isolated training device or emulator with fictional accounts and data.
 
+## Archived releases
+
+| Version | Release notes | Download |
+|---|---|---|
+| v1.0 | [Baseline and installation](releases/v1.0/README.md) | [Private GitHub Release](https://github.com/JijoShibu/Instagraamam/releases/tag/v1.0) |
+
+v1.1-integration has a historical build record. Its original APK has not been verified in the available archive.
