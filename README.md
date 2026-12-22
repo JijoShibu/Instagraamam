@@ -30,6 +30,7 @@ Each row links to the version's changes, installation information and checksum r
 | [v1.12](releases/v1.12/README.md) | Dec 17 | Blocking, reports, inline chat media, search and Reel recovery. | [Release](https://github.com/JijoShibu/Instagraamam/releases/tag/v1.12) |
 | [v1.13](releases/v1.13/README.md) | Dec 18 | Saved items, Reposts, original audio and recommendation controls. | [Release](https://github.com/JijoShibu/Instagraamam/releases/tag/v1.13) |
 | [v1.14](releases/v1.14/README.md) | Dec 21 | Mixed discovery, inline Reposts, circular Highlights and poster recovery. | [Release](https://github.com/JijoShibu/Instagraamam/releases/tag/v1.14) |
+| [v1.15](releases/v1.15/README.md) | Dec 22 | Selected-post search navigation, named Saved collections, chat history clearing and preview improvements. | [Release](https://github.com/JijoShibu/Instagraamam/releases/tag/v1.15) |
 
 The v1.1 integration build has a historical record. Its original APK could not be verified against the recorded checksum, so it has no archive release. A matching backend for v1.0 has not been identified. The v1.13 README was corrected after publication; the release links to the exact corrected file while its original tag is preserved.
 
