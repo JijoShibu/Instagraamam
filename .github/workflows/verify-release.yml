@@ -1,0 +1,120 @@
+name: Verify release archive
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check release attachments and version README
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import tempfile
+          from collections import Counter
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+
+          def api(path):
+              result = subprocess.run(
+                  ["gh", "api", f"repos/{repo}" + (f"/{path}" if path else "")],
+                  check=True, capture_output=True, text=True,
+              )
+              return json.loads(result.stdout)
+
+          def require(condition, message):
+              if not condition:
+                  raise RuntimeError(message)
+
+          require(api("")["id"] == 1311872364, "Unexpected repository")
+          releases = [
+              r for r in api("releases?per_page=100")
+              if not r["draft"] and r["published_at"]
+          ]
+          india = timezone(timedelta(hours=5, minutes=30))
+          days = Counter(
+              datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))
+              .astimezone(india).date()
+              for r in releases
+          )
+          require(all(count == 1 for count in days.values()),
+                  "More than one release on an IST calendar day")
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          targets = releases
+          if os.environ["GITHUB_EVENT_NAME"] == "release":
+              targets = [r for r in releases if r["id"] == event["release"]["id"]]
+              require(len(targets) == 1, "Published release not found")
+
+          for release in targets:
+              tag = release["tag_name"]
+              require(re.fullmatch(r"v[0-9]+[.][0-9]+", tag), "Unexpected release tag")
+              expected = {f"Instagraamam-{tag}.apk"}
+              if tag != "v1.0":
+                  expected.add(f"Instagraamam-backend-{tag}.zip")
+              assets = {a["name"]: a for a in release["assets"]}
+              require(len(release["assets"]) == len(expected) + 1
+                      and set(assets) == expected | {"SHA256SUMS.txt"},
+                      f"{tag}: incorrect attachments")
+              require(all(a["state"] == "uploaded" and a["size"] > 0
+                          for a in assets.values()), f"{tag}: unfinished attachment")
+              require(not release["prerelease"], f"{tag}: pre-release designation")
+              require(bool(release["body"].strip()), f"{tag}: missing release notes")
+              with tempfile.TemporaryDirectory() as folder:
+                  subprocess.run(
+                      ["gh", "release", "download", tag, "--repo", repo,
+                       "--pattern", "SHA256SUMS.txt", "--dir", folder],
+                      check=True,
+                  )
+                  manifest = (Path(folder) / "SHA256SUMS.txt").read_bytes()
+              require(len(manifest) == assets["SHA256SUMS.txt"]["size"]
+                      and "sha256:" + hashlib.sha256(manifest).hexdigest()
+                      == assets["SHA256SUMS.txt"]["digest"],
+                      f"{tag}: checksum manifest mismatch")
+              hashes = {}
+              for line in manifest.decode("utf-8").splitlines():
+                  digest, filename = line.split()
+                  require(re.fullmatch(r"[a-f0-9]{64}", digest)
+                          and filename not in hashes, f"{tag}: invalid manifest")
+                  hashes[filename] = digest
+              require(set(hashes) == expected, f"{tag}: missing manifest entry")
+
+              readme_ref = tag
+              if tag == "v1.13":
+                  readme_ref = "53c41f5bbb9d7806ba3d58d86051b74377b91d34"
+              readme = api(f"contents/releases/{tag}/README.md?ref={readme_ref}")
+              text = base64.b64decode(readme["content"]).decode("utf-8")
+              require("## Changes" in text and "## Verification" in text,
+                      f"{tag}: missing README sections")
+              require(f"/blob/{readme_ref}/releases/{tag}/README.md" in release["body"]
+                      or (tag == "v1.9" and "/releases/v1.9/README.md" in release["body"])
+                      or (tag in {"v1.2", "v1.3"} and "## Changes" in release["body"]),
+                      f"{tag}: missing README link or full notes")
+              for name, digest in hashes.items():
+                  require(assets[name]["digest"] == "sha256:" + digest,
+                          f"{tag}: {name} differs from manifest")
+                  require(name in text and digest in text,
+                          f"{tag}: README checksum mismatch")
+
+              verification = api(f"commits/{tag}")["commit"]["verification"]
+              if not verification["verified"]:
+                  print(f"::warning::{tag}: commit signature {verification['reason']}")
+              print(f"{tag}: verified {len(assets)} attachments, manifest, and README")
+          print(f"Validated {len(targets)} releases")
+          PY
