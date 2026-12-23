@@ -1,6 +1,7 @@
 # Instagraamam
 
-Instagraamam is an intentionally vulnerable Android training app. In guided lab sessions, learners compare examples of weak authentication, local storage, cryptography, and exposed Android components with safer designs.
+In
+| [v1.17](releases/v1.17/README.md) | Dec 24 | Story and profile refresh, Story menu improvements, inline video controls and a shared recipient drawer. | [Release](https://github.com/JijoShibu/Instagraamam/releases/tag/v1.17) |stagraamam is an intentionally vulnerable Android training app. In guided lab sessions, learners compare examples of weak authentication, local storage, cryptography, and exposed Android components with safer designs.
 
 **My contribution:** I helped plan the exercises, coordinate the work, support implementation, test the app, and write documentation. Other team members developed the application.
 
